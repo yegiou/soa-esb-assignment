@@ -1,0 +1,14 @@
+{
+  "restaurant": {
+    "foods": [
+      {"id": "chicken-rice", "name": "Hot chicken with rice", "portions": 35, "needs_fridge": false, "ready_at": "18:00", "safe_until": "20:00"},
+      {"id": "chicken-salad", "name": "Cold chicken salad", "portions": 30, "needs_fridge": true, "ready_at": "18:00", "safe_until": "22:00"}
+    ]
+  },
+  "charity": {
+    "people": 50,
+    "fridge_space": 15,
+    "driver_from": "19:30",
+    "driver_until": "21:00"
+  }
+}
