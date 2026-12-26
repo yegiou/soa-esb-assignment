@@ -5,6 +5,7 @@ Caching و Reliable Messaging دور Endpoint می‌پیچند و خودشان 
 """
 
 import json
+import threading
 
 
 def header_value(headers, name):
@@ -70,25 +71,27 @@ class Throttler:
         self.window_seconds = window_seconds
         self.clock = clock
         self._hits = {}
+        self._lock = threading.Lock()
 
     def check(self, message):
         client = message.properties.get("client")
         if not client:
             raise ThrottleError("کلاینت از روی API key شناخته نشده است.")
-        now = self.clock()
-        hits = [
-            stamp
-            for stamp in self._hits.get(client, [])
-            if now - stamp < self.window_seconds
-        ]
-        if len(hits) >= self.limit:
+        with self._lock:
+            now = self.clock()
+            hits = [
+                stamp
+                for stamp in self._hits.get(client, [])
+                if now - stamp < self.window_seconds
+            ]
+            if len(hits) >= self.limit:
+                self._hits[client] = hits
+                raise ThrottleError(
+                    f"کلاینت «{client}» بیش از {self.limit} درخواست "
+                    f"در {self.window_seconds} ثانیه فرستاده است."
+                )
+            hits.append(now)
             self._hits[client] = hits
-            raise ThrottleError(
-                f"کلاینت «{client}» بیش از {self.limit} درخواست "
-                f"در {self.window_seconds} ثانیه فرستاده است."
-            )
-        hits.append(now)
-        self._hits[client] = hits
 
 
 class QosGate:
@@ -98,9 +101,12 @@ class QosGate:
         self.security = security
         self.throttling = throttling
 
-    def forward(self, message, sequence):
+    def check(self, message):
         self.security.check(message)
         self.throttling.check(message)
+
+    def forward(self, message, sequence):
+        self.check(message)
         return sequence.run(message)
 
 
