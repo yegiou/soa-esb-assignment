@@ -99,15 +99,25 @@ class Sequence:
 
 
 class SendMediator(Mediator):
-    """پیام را به یک Endpoint می‌فرستد و جواب را در properties نگه می‌دارد."""
+    """پیام را به یک Endpoint می‌فرستد و جواب را در properties نگه می‌دارد.
 
-    def __init__(self, name, endpoint, property_name="response"):
+    به‌جای خود Endpoint می‌شود اسمش را داد. اسم هنگام ارسال از Registry
+    خوانده می‌شود تا با عوض شدن آدرس سرویس، Sequence عوض نشود.
+    """
+
+    def __init__(self, name, endpoint, property_name="response", *, registry=None):
         super().__init__(name)
+        if isinstance(endpoint, str) and registry is None:
+            raise ValueError("برای فرستادن با اسم Endpoint، Registry لازم است.")
         self.endpoint = endpoint
         self.property_name = property_name
+        self.registry = registry
 
     def mediate(self, message):
-        message.properties[self.property_name] = self.endpoint.send(message)
+        endpoint = self.endpoint
+        if isinstance(endpoint, str):
+            endpoint = self.registry.get(endpoint)
+        message.properties[self.property_name] = endpoint.send(message)
 
 
 class Endpoint:
