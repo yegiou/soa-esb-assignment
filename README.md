@@ -1,6 +1,4 @@
-# SOA / ESB Assignment
 
-Course: IT Fundamentals - University of Tehran (Spring 1403)
 
 ## Structure
 - step1: ESB research and comparison table
